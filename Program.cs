@@ -8,8 +8,18 @@ ConfigurationProgram configurationProgram = new ConfigurationProgram();
 
 IEmployeeRepository repository = new EmployeeRepository(configurationProgram.GetConnectionString());
 
-List<Employee> employees = await repository.Select();
 
+
+Employee employee = new Employee
+{
+    Name = "Mark",
+    Role = "Atendente",
+    Salary = 1900.0m
+};
+
+var saved = await repository.Create(employee);
+
+List<Employee> employees = await repository.Select();
 
 foreach (var e in employees)
 {
@@ -19,3 +29,5 @@ foreach (var e in employees)
     Console.WriteLine($"Role: {e.Role}");
     Console.WriteLine($"Salary: R${e.Salary}");
 }
+
+Console.WriteLine("Usuario salvo foi: " + saved.Name);

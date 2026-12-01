@@ -37,30 +37,21 @@ public class EmployeeRepository : IEmployeeRepository
         return employees;
     }
 
-    async public Task Create(string name, string role, decimal salary)
+    async public Task<Employee> Create(Employee employee)
     {
         string query = "INSERT INTO employees (name, role, salary) VALUES (@name, @role, @salary)";
-        
-        using (var connection = new MySqlConnection(_connectionString))
-        using (var command = new MySqlCommand(query, connection))
-        {
 
-            command.Parameters.AddWithValue("@name", name);
-            command.Parameters.AddWithValue("@role", role);
-            command.Parameters.AddWithValue("@salary", salary);
-            
-            try
-            {
-                await connection.OpenAsync();
-                await command.ExecuteNonQueryAsync();
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine(e.Message);
-                throw;
-            }
-        }
+        using var connection = new MySqlConnection(_connectionString) ;
+        using var command = new MySqlCommand(query, connection);
+
+        command.Parameters.AddWithValue("@name", employee.Name);
+        command.Parameters.AddWithValue("@role", employee.Role);
+        command.Parameters.AddWithValue("@salary", employee.Salary);
         
+        await connection.OpenAsync();
+        await command.ExecuteNonQueryAsync();
+
+        return employee;
     }
 
     public Task Update(int id, string name, string role, decimal salary)
