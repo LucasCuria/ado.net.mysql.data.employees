@@ -1,4 +1,5 @@
-﻿using MySql.Data.MySqlClient;
+﻿using ado.net.console.employees.Models;
+using MySql.Data.MySqlClient;
 
 namespace ado.net.console.employees.Data;
 
@@ -11,36 +12,29 @@ public class EmployeeRepository : IEmployeeRepository
         _connectionString = connectionString;
     }
     
-    async public Task Select()
+    async public Task<List<Employee>> Select()
     {
-        string query = "SELECT name, role, salary FROM employees";
+        string query = "SELECT id, name, role, salary FROM employees";
+        List<Employee> employees = new List<Employee>();
 
-        using (var connection = new MySqlConnection(_connectionString))
-        using (var command = new MySqlCommand(query, connection))
-        {
-            try
-            {
-                await connection.OpenAsync();
+        using var connection = new MySqlConnection(_connectionString) ;
+        using var command = new MySqlCommand(query, connection);
+        await connection.OpenAsync();
 
-                using (var employees = await command.ExecuteReaderAsync())
-                {
-                    while (await employees.ReadAsync())
-                    {
-                        Console.WriteLine($"=================");
-                        Console.WriteLine($"Name: {employees["name"]}");
-                        Console.WriteLine($"Role: {employees["role"]}");
-                        Console.WriteLine($"Salary: R${employees["salary"]}");
-                        Console.WriteLine($"=================");
-                    }
-                }
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine(e.Message);
-                throw;
-            }
-        }
+        using var reader = (MySqlDataReader) await command.ExecuteReaderAsync() ;
         
+        while (await reader.ReadAsync())
+        {
+            var employee = new Employee();
+            employee.Id = reader.GetInt32("id");
+            employee.Name = reader.GetString("name");
+            employee.Role = reader.GetString("role");
+            employee.Salary = reader.IsDBNull(reader.GetOrdinal("salary")) ? null : reader.GetDecimal("salary");
+            
+            employees.Add(employee);
+        }
+
+        return employees;
     }
 
     async public Task Create(string name, string role, decimal salary)
