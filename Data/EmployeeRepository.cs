@@ -37,6 +37,34 @@ public class EmployeeRepository : IEmployeeRepository
         return employees;
     }
 
+    async public Task<Employee?> SelectById(int employeeId)
+    {
+        string query = "SELECT id, name, role, salary FROM employees WHERE id = @id";
+        
+        using var connection = new MySqlConnection(_connectionString) ;
+        using var command = new MySqlCommand(query, connection);
+
+        command.Parameters.AddWithValue("@id", employeeId);
+        
+        await connection.OpenAsync();
+
+        using var reader = (MySqlDataReader) await command.ExecuteReaderAsync() ;
+        
+        if (await reader.ReadAsync())
+        {
+            return new Employee
+            {
+                Id = reader.GetInt32("id"),
+                Name = reader.GetString("name"),
+                Role = reader.GetString("role"),
+                Salary = reader.IsDBNull(reader.GetOrdinal("salary")) ? null : reader.GetDecimal("salary")
+            };
+
+        }
+
+        return null;
+    }
+
     async public Task<Employee> Create(Employee employee)
     {
         string query = "INSERT INTO employees (name, role, salary) VALUES (@name, @role, @salary)";
@@ -54,9 +82,22 @@ public class EmployeeRepository : IEmployeeRepository
         return employee;
     }
 
-    public Task Update(int id, string name, string role, decimal salary)
+    async public Task<Employee?> Update(Employee employee, int employeeId)
     {
-        throw new NotImplementedException();
+        string query = "UPDATE employees SET name = @name, role = @role, salary = @salary WHERE id = @id";
+
+        using var connection = new MySqlConnection(_connectionString);
+        using var command = new MySqlCommand(query, connection);
+
+        command.Parameters.AddWithValue("@name", employee.Name);
+        command.Parameters.AddWithValue("@role", employee.Role);
+        command.Parameters.AddWithValue("@salary", employee.Salary);
+        command.Parameters.AddWithValue("@id", employeeId);
+
+        await connection.OpenAsync();
+        await command.ExecuteNonQueryAsync();
+
+        return employee;
     }
 
     public Task Delete(int id)

@@ -17,7 +17,15 @@ Employee employee = new Employee
     Salary = 1900.0m
 };
 
-var saved = await repository.Create(employee);
+Employee newEmployee = new Employee
+{
+    Id = employee.Id,
+    Name = "Peter",
+    Role = "Programador",
+    Salary = 9000.0m
+};
+
+// var saved = await repository.Create(employee);
 
 List<Employee> employees = await repository.Select();
 
@@ -30,4 +38,21 @@ foreach (var e in employees)
     Console.WriteLine($"Salary: R${e.Salary}");
 }
 
-Console.WriteLine("Usuario salvo foi: " + saved.Name);
+Console.WriteLine($"O ID É {employee.Id}");
+
+var employeee = await repository.SelectById(1);
+Console.WriteLine(employeee.Id);
+Console.WriteLine(employeee.Name);
+Console.WriteLine(employeee.Role);
+
+await repository.Update(newEmployee, employeee.Id);
+
+foreach (var e in employees)
+{
+    Console.WriteLine("=================");
+    Console.WriteLine($"Id: {e.Id}");
+    Console.WriteLine($"Name: {e.Name}");
+    Console.WriteLine($"Role: {e.Role}");
+    Console.WriteLine($"Salary: R${e.Salary}");
+}
+

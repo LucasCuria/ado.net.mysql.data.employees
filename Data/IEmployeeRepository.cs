@@ -5,7 +5,8 @@ namespace ado.net.console.employees.Data;
 public interface IEmployeeRepository
 {
     Task<List<Employee>> Select();
+    Task<Employee?> SelectById(int employeeId);
     Task<Employee> Create(Employee employee);
-    Task Update(int id, string name, string role, decimal salary);
+    Task<Employee?> Update(Employee employee, int employeeId);
     Task Delete(int id);
 }
