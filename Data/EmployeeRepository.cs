@@ -25,17 +25,21 @@ public class EmployeeRepository : IEmployeeRepository
         
         while (await reader.ReadAsync())
         {
-            var employee = new Employee();
-            employee.Id = reader.GetInt32("id");
-            employee.Name = reader.GetString("name");
-            employee.Role = reader.GetString("role");
-            employee.Salary = reader.IsDBNull(reader.GetOrdinal("salary")) ? null : reader.GetDecimal("salary");
+            var employee = Map(reader);
             
             employees.Add(employee);
         }
 
         return employees;
     }
+
+    private static Employee Map(MySqlDataReader reader) => new Employee
+    {
+        Id = reader.GetInt32("id"),
+        Name = reader.GetString("name"),
+        Role = reader.GetString("role"),
+        Salary = reader.IsDBNull(reader.GetOrdinal("salary")) ? null : reader.GetDecimal("salary")
+    };
 
     async public Task<Employee?> SelectById(int employeeId)
     {
@@ -52,14 +56,7 @@ public class EmployeeRepository : IEmployeeRepository
         
         if (await reader.ReadAsync())
         {
-            return new Employee
-            {
-                Id = reader.GetInt32("id"),
-                Name = reader.GetString("name"),
-                Role = reader.GetString("role"),
-                Salary = reader.IsDBNull(reader.GetOrdinal("salary")) ? null : reader.GetDecimal("salary")
-            };
-
+            return Map(reader);
         }
 
         return null;
@@ -100,8 +97,16 @@ public class EmployeeRepository : IEmployeeRepository
         return employee;
     }
 
-    public Task Delete(int id)
+    async public Task Delete(int employeeId)
     {
-        throw new NotImplementedException();
+        string query = "DELETE FROM employees WHERE @id = id";
+        
+        using var connetion = new MySqlConnection(_connectionString);
+        using var command = new MySqlCommand(query, connetion);
+
+        command.Parameters.AddWithValue("@id", employeeId);
+
+        await connetion.OpenAsync();
+        await command.ExecuteNonQueryAsync();
     }
 }

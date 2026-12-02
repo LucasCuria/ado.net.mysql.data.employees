@@ -8,5 +8,5 @@ public interface IEmployeeRepository
     Task<Employee?> SelectById(int employeeId);
     Task<Employee> Create(Employee employee);
     Task<Employee?> Update(Employee employee, int employeeId);
-    Task Delete(int id);
+    Task Delete(int employeeId);
 }
