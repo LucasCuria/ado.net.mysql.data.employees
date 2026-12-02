@@ -11,7 +11,7 @@ public class ConfigurationProgram
         IConfiguration config = new ConfigurationBuilder()
             .AddUserSecrets<Program>()
             .Build();
-        _connectionString = config["ConnectionString"];
+        _connectionString = config["ConnectionString"] ?? throw new InvalidOperationException("ConnectionString not configured.");
     }
 
     public string GetConnectionString() => _connectionString;

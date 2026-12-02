@@ -12,7 +12,7 @@ public class EmployeeRepository : IEmployeeRepository
         _connectionString = connectionString;
     }
     
-    async public Task<List<Employee>> Select()
+    public async Task<List<Employee>> Select()
     {
         string query = "SELECT id, name, role, salary FROM employees";
         List<Employee> employees = new List<Employee>();
@@ -33,15 +33,7 @@ public class EmployeeRepository : IEmployeeRepository
         return employees;
     }
 
-    private static Employee Map(MySqlDataReader reader) => new Employee
-    {
-        Id = reader.GetInt32("id"),
-        Name = reader.GetString("name"),
-        Role = reader.GetString("role"),
-        Salary = reader.IsDBNull(reader.GetOrdinal("salary")) ? null : reader.GetDecimal("salary")
-    };
-
-    async public Task<Employee?> SelectById(int employeeId)
+    public async Task<Employee?> SelectById(int employeeId)
     {
         string query = "SELECT id, name, role, salary FROM employees WHERE id = @id";
         
@@ -62,7 +54,7 @@ public class EmployeeRepository : IEmployeeRepository
         return null;
     }
 
-    async public Task<Employee> Create(Employee employee)
+    public async Task<Employee> Create(Employee employee)
     {
         string query = "INSERT INTO employees (name, role, salary) VALUES (@name, @role, @salary)";
 
@@ -76,10 +68,12 @@ public class EmployeeRepository : IEmployeeRepository
         await connection.OpenAsync();
         await command.ExecuteNonQueryAsync();
 
+        employee.Id = (int)command.LastInsertedId;
+
         return employee;
     }
 
-    async public Task<Employee?> Update(Employee employee, int employeeId)
+    public async Task<Employee?> Update(Employee employee)
     {
         string query = "UPDATE employees SET name = @name, role = @role, salary = @salary WHERE id = @id";
 
@@ -89,24 +83,34 @@ public class EmployeeRepository : IEmployeeRepository
         command.Parameters.AddWithValue("@name", employee.Name);
         command.Parameters.AddWithValue("@role", employee.Role);
         command.Parameters.AddWithValue("@salary", employee.Salary);
+        command.Parameters.AddWithValue("@id", employee.Id);
+
+        await connection.OpenAsync();
+        int lines = await command.ExecuteNonQueryAsync();
+
+        return lines > 0 ? employee : null;
+    }
+
+    public async Task<bool> Delete(int employeeId)
+    {
+        string query = "DELETE FROM employees WHERE id = @id";
+        
+        using var connection = new MySqlConnection(_connectionString);
+        using var command = new MySqlCommand(query, connection);
+
         command.Parameters.AddWithValue("@id", employeeId);
 
         await connection.OpenAsync();
-        await command.ExecuteNonQueryAsync();
-
-        return employee;
-    }
-
-    async public Task Delete(int employeeId)
-    {
-        string query = "DELETE FROM employees WHERE @id = id";
+        int lines = await command.ExecuteNonQueryAsync();
         
-        using var connetion = new MySqlConnection(_connectionString);
-        using var command = new MySqlCommand(query, connetion);
-
-        command.Parameters.AddWithValue("@id", employeeId);
-
-        await connetion.OpenAsync();
-        await command.ExecuteNonQueryAsync();
+        return lines > 0;
     }
+    
+    private static Employee Map(MySqlDataReader reader) => new Employee
+    {
+        Id = reader.GetInt32("id"),
+        Name = reader.GetString("name"),
+        Role = reader.GetString("role"),
+        Salary = reader.IsDBNull(reader.GetOrdinal("salary")) ? null : reader.GetDecimal("salary")
+    };
 }
